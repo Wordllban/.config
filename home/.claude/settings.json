@@ -1,8 +1,7 @@
 {
   "cleanupPeriodDays": 180,
   "env": {
-    "DISABLE_ERROR_REPORTING": "1",
-    "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
+    "DISABLE_ERROR_REPORTING": "1"
   },
   "permissions": {
     "defaultMode": "auto",
