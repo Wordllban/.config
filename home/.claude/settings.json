@@ -5,13 +5,23 @@
     "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
   },
   "permissions": {
+    "defaultMode": "auto",
     "allow": [
       "Bash(gh *)",
-      "Bash(acli *)"
+      "Bash(acli *)",
+      "Edit(//**/.claude/worktrees/**)",
+      "Bash(git worktree remove *)",
+      "Bash(git worktree prune)",
+      "Bash(git worktree prune *)",
+      "Bash(git branch -d *)",
+      "Bash(git branch -D *)",
+      "Bash(git branch --delete *)"
     ],
     "ask": [
-      "Bash(rm -rf *)",
-      "Bash(rm -fr *)",
+      "Bash(git worktree remove -f *)",
+      "Bash(git worktree remove --force *)",
+      "Bash(git worktree remove * -f)",
+      "Bash(git worktree remove * --force)",
       "Bash(git push --force *)",
       "Bash(git push --force-with-lease *)",
       "Bash(git push -f *)",
