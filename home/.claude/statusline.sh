@@ -19,11 +19,14 @@ if [ -n "$(git --no-optional-locks status --porcelain 2>/dev/null)" ]; then
 fi
 
 PURPLE='\033[1;35m'
-PURPLE_SOFT='\033[38;5;141m'
+MODEL_COLOR='\033[1;38;2;223;115;255m'
+EFFORT_COLOR='\033[38;2;182;102;210m'
 GREEN='\033[1;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 BLUE='\033[38;5;27m'
+TEXT='\033[38;2;217;217;217m'
+TEXT_BOLD='\033[1;38;2;217;217;217m'
 RESET='\033[0m'
 
 # Context square: purple ≤90k, green ≤130k, yellow <70%, red ≥70%
@@ -39,15 +42,15 @@ if [ -n "$used_pct" ]; then
   else
     color="$RED"
   fi
-  ctx_square=$(printf " | ${color}■${RESET} %.0f%%" "$used_pct")
+  ctx_square=$(printf " ${TEXT}|${RESET} ${color}■${RESET} ${TEXT_BOLD}%.0f%%${RESET}" "$used_pct")
 fi
 
 # Line 1: model (effort) | ■ | 5h N%
-printf "%b%s%b" "$PURPLE" "$model" "$RESET"
-[ -n "$effort" ] && printf "%b (%s)%b" "$PURPLE_SOFT" "$effort" "$RESET"
+printf "%b%s%b" "$MODEL_COLOR" "$model" "$RESET"
+[ -n "$effort" ] && printf "%b (%s)%b" "$EFFORT_COLOR" "$effort" "$RESET"
 printf "%b" "$ctx_square"
 if [ -n "$rate_5h" ]; then
-  printf " | 5h %.0f%%" "$rate_5h"
+  printf "%b | 5h %.0f%%%b" "$TEXT" "$rate_5h" "$RESET"
 fi
 printf "\n"
 
@@ -56,9 +59,9 @@ if [ -n "$branch" ] || [ -n "$worktree" ]; then
   if [ -n "$branch" ]; then
     printf "%b%s%b" "$BLUE" "$branch" "$RESET"
     [ -n "$dirty" ] && printf "%b*%b" "$RED" "$RESET"
-    [ -n "$worktree" ] && printf " | %s" "$worktree"
+    [ -n "$worktree" ] && printf "%b | %s%b" "$TEXT" "$worktree" "$RESET"
   else
-    printf "%s" "$worktree"
+    printf "%b%s%b" "$TEXT" "$worktree" "$RESET"
   fi
   printf "\n"
 fi
