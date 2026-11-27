@@ -12,6 +12,7 @@ import * as fs from "fs/promises";
 // Space pictures, as in the Islands spaces list: space-icons/<space name>.png replaces the tile.
 const ICONS = "space-icons";
 const ICON_FILE = /\.(png|jpe?g|svg)$/i;
+const DEFAULT_ICON = "_default";
 
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
@@ -186,8 +187,8 @@ export default class Picker extends View {
           .text_size(11)
           .font_semibold()
           .text_color(t.dim)
-          .child(this.icons.has(r.w.name.toLowerCase())
-            ? image(`${ICONS}/${this.icons.get(r.w.name.toLowerCase())}`).size(18).flex_none().rounded(5)
+          .child((this.icons.get(r.w.name.toLowerCase()) ?? this.icons.get(DEFAULT_ICON))
+            ? image(`${ICONS}/${this.icons.get(r.w.name.toLowerCase()) ?? this.icons.get(DEFAULT_ICON)}`).size(18).flex_none().rounded(5)
             : h_flex().size(18).rounded(5).bg(spaceColor(t, r.w)).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(r.w.name)))
           .child(r.w.name);
       }

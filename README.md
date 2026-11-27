@@ -101,9 +101,9 @@ Herdr replaces `layouts/islands.json` and `settings.json` when it saves them
 (the wallpaper rotation saves the layout), so those links become plain files
 over time. Run `./scripts/update.sh` to collect them back.
 
-On macOS, setup also builds the home workspace's (`~`) icon from the local
-Terminal app's icon, since that artwork is Apple's and stays out of the
-repository.
+On macOS, setup also builds the default workspace icon (`space-icons/_default.png`,
+used by every workspace without its own) from the local Terminal app's icon,
+since that artwork is Apple's and stays out of the repository.
 
 The Islands wallpapers are other people's Steam Workshop items, so the
 repository keeps their IDs instead of the images. Fetch them with a Steam

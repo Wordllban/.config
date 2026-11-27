@@ -1,11 +1,11 @@
 # Herdr desktop app helpers for setup.sh.
 # Source only; do not execute.
 
-# The home workspace ("~") uses the macOS Terminal icon. It is Apple's artwork, so it is
-# built from the local Terminal.app instead of being kept in this public repository.
+# Workspaces without their own icon use the macOS Terminal icon. It is Apple's artwork, so
+# it is built from the local Terminal.app instead of being kept in this public repository.
 herdr_install_terminal_icon() {
   local source=/System/Applications/Utilities/Terminal.app/Contents/Resources/Terminal.icns
-  local destination="$HOME/.config/herdr-app/space-icons/~.png"
+  local destination="$HOME/.config/herdr-app/space-icons/_default.png"
   local display work
 
   display=$(ui_path "$destination")

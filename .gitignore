@@ -53,7 +53,7 @@ home/.config/herdr-app/**/jsconfig.json
 home/.config/herdr-app/**/*.d.ts
 home/.config/herdr-app/AGENTS.md
 home/.config/herdr-app/backgrounds/
-home/.config/herdr-app/space-icons/~.png
+home/.config/herdr-app/space-icons/_default.png
 home/.config/herdr-app/data/
 home/.config/herdr-app/frame/
 home/.config/herdr-app/icons/

@@ -9,9 +9,11 @@ import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, set
 import * as fs from "fs/promises";
 
 // A picture in ~/.config/herdr-app/space-icons named after a space (nogen-ui.png) replaces its
-// letter tile. The folder is read at start and again only when it changes.
+// letter tile; _default.png, when present, stands in for every space without its own.
+// The folder is read at start and again only when it changes.
 const ICONS = "space-icons";
 const ICON_FILE = /\.(png|jpe?g|svg)$/i;
+const DEFAULT_ICON = "_default";
 
 // The islands' fill at the opacity in islands-workspace-chrome/settings.json (1 when unset).
 // Over a background picture with see-through terminals, at the terminals' opacity instead.
@@ -503,9 +505,9 @@ export default class Spaces extends View {
   }
 
   // The space's picture from ICONS (by its name, else its repo's, so worktrees share the repo's),
-  // else its colored letter tile.
+  // else the default picture, else its colored letter tile.
   avatar(w, g, fill, size, radius, textSize) {
-    const icon = this.icons?.get(w.name.toLowerCase()) ?? (g?.name ? this.icons?.get(g.name.toLowerCase()) : undefined);
+    const icon = this.icons?.get(w.name.toLowerCase()) ?? (g?.name ? this.icons?.get(g.name.toLowerCase()) : undefined) ?? this.icons?.get(DEFAULT_ICON);
     if (icon) return image(`${ICONS}/${icon}`).size(size).flex_none().rounded(radius);
     return h_flex().size(size).flex_none().rounded(radius).bg(fill).items_center().justify_center().text_size(textSize).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?");
   }
