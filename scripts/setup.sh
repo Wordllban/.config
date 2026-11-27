@@ -18,6 +18,8 @@ source "$LIB_DIR/files.sh"
 source "$LIB_DIR/extensions.sh"
 # shellcheck source=lib/skills.sh
 source "$LIB_DIR/skills.sh"
+# shellcheck source=lib/herdr.sh
+source "$LIB_DIR/herdr.sh"
 
 mode=link
 install_skills=false
@@ -87,6 +89,10 @@ main() {
   while IFS='|' read -r relative_source destination; do
     files_install "$relative_source" "$destination" "$mode"
   done < <(dotfiles_manifest)
+
+  ui_blank
+  ui_section "Herdr workspace icons"
+  herdr_install_terminal_icon
 
   ui_blank
   ui_section "Cursor extensions"
