@@ -2,6 +2,15 @@
   "place": "none",
   "title": "Wallpapers",
   "palette": [
-    { "title": "Next wallpaper", "command": "wallpapers.next", "words": "background rotate" }
+    {
+      "title": "Next wallpaper",
+      "command": "wallpapers.next",
+      "words": "background rotate"
+    },
+    {
+      "title": "Wallpaper settings",
+      "command": "wallpapers.menu",
+      "words": "background rotate interval shuffle"
+    }
   ]
 }

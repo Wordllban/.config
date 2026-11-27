@@ -93,15 +93,53 @@
       "type": "column",
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
-          "content": {
-            "mod": "islands-tabs"
-          },
+          "id": "top-row",
+          "type": "row",
           "size": {
             "px": 38
           },
-          "window_drag": true
+          "gap": 8,
+          "resizable": false,
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "content": {
+                "mod": "islands-tabs",
+                "props": {
+                  "part": "tabs"
+                }
+              },
+              "window_drag": true,
+              "size": {
+                "weight": 1
+              }
+            },
+            {
+              "id": "wallpaper",
+              "type": "block",
+              "content": {
+                "mod": "wallpapers"
+              },
+              "size": {
+                "px": 48
+              }
+            },
+            {
+              "id": "tab-actions",
+              "type": "block",
+              "content": {
+                "mod": "islands-tabs",
+                "props": {
+                  "part": "actions"
+                }
+              },
+              "size": {
+                "px": 110
+              },
+              "window_drag": true
+            }
+          ]
         },
         {
           "id": "work-body",
@@ -174,45 +212,19 @@
           "gap": 12
         },
         {
-          "id": "status-row",
-          "type": "row",
-          "children": [
-            {
-              "id": "status",
-              "type": "block",
-              "content": {
-                "mod": "islands-workspace-status"
-              },
-              "size": {
-                "weight": 1
-              },
-              "border": {
-                "width": 1,
-                "color": "border"
-              },
-              "radius": 14
-            },
-            {
-              "id": "wallpaper",
-              "type": "block",
-              "content": {
-                "mod": "wallpapers"
-              },
-              "size": {
-                "px": 84
-              },
-              "border": {
-                "width": 1,
-                "color": "border"
-              },
-              "radius": 14
-            }
-          ],
+          "id": "status",
+          "type": "block",
+          "content": {
+            "mod": "islands-workspace-status"
+          },
           "size": {
             "px": 32
           },
-          "gap": 12,
-          "resizable": false
+          "border": {
+            "width": 1,
+            "color": "border"
+          },
+          "radius": 14
         }
       ],
       "gap": 12,
@@ -220,7 +232,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/purple-nebula-4k.png",
+    "image": "backgrounds/purple-space-blurred.jpg",
     "fit": "cover"
   },
   "padding": 12,

@@ -58,19 +58,34 @@ const fill = (color) => {
     ? color + Math.round(opacity * 255).toString(16).padStart(2, "0")
     : color;
 };
+// Hover as on the tab bar's Files/Changes buttons: the theme's hover laid over the card color.
+const over = (base, top) => {
+  const t = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(top), b = /^#([0-9a-f]{6})$/i.exec(base);
+  if (!t || !b) return top;
+  const alpha = t[2] ? parseInt(t[2], 16) / 255 : 1;
+  const channel = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  return "#" + [0, 2, 4].map((i) => Math.round(channel(t[1], i) * alpha + channel(b[1], i) * (1 - alpha)).toString(16).padStart(2, "0")).join("");
+};
+const hoverFill = (t) => fill(over(t.surface, t.hover));
+
+const openMenu = (at) => openOverlay({ mod: "wallpapers", kind: "popup", width: 248, height: 182, props: { menu: true }, ...(at ? { at } : {}) });
 
 export default class Wallpapers extends View {
   // The card copy runs the timer and does every rotation; the popup copy only edits settings
   // and sends "next" to the card, so closing the popup never cancels a rotation half-way.
-  init(p, cx) {
-    this.isMenu = Boolean(p?.menu);
+  init(_props, cx) {
+    this.isMenu = Boolean(props()?.menu);
     this.runsTimer = !this.isMenu && !checking();
     if (!this.runsTimer) return;
     this.arm(cx);
     cx.spawn(async (cx) => {
-      for (;;) if ((await nextCommand()) === "next") {
-        this.arm(cx);
-        await rotate().catch(() => {});
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "menu") openMenu();
+        else if (command === "next") {
+          this.arm(cx);
+          await rotate().catch(() => {});
+        }
       }
     });
   }
@@ -92,17 +107,18 @@ export default class Wallpapers extends View {
     const s = state();
     if (this.isMenu) return this.menu(theme(), s);
     if (this.runsTimer && this.armedMinutes !== intervalMinutes(s.minutes)) this.arm(cx);
-    return this.card(theme(), s);
+    return this.card(theme());
   }
 
-  card(t, s) {
-    return h_flex().id("wallpapers-card").size_full().px(12).gap(7).justify_center().items_center()
-      .rounded(13).overflow_hidden().bg(fill(t.chrome)).text_size(11.8).text_color(t.muted)
-      .cursor_pointer().hover((st) => st.bg(t.hover))
-      .tooltip("Wallpaper - click for options")
-      .on_click(() => openOverlay({ mod: "wallpapers", kind: "popup", at: "pointer", width: 248, height: 182, props: { menu: true } }))
-      .child(svg("mods/wallpapers/image.svg").size(13).text_color(t.accent))
-      .child(label(intervalMinutes(s.minutes)));
+  // A pill like the tab bar's Files/Changes one: one icon button, lit only under the pointer.
+  card(t) {
+    return h_flex().size_full().px(10).items_center().justify_center()
+      .rounded(14).bg(fill(t.chrome)).border(1).border_color(t.border)
+      .child(h_flex().id("wallpapers-button").size(26).flex_none().items_center().justify_center().rounded(6)
+        .text_color(t.muted).cursor_pointer().hover((st) => st.bg(hoverFill(t)))
+        .tooltip("Wallpaper")
+        .on_click(() => openMenu("pointer"))
+        .child(svg("mods/wallpapers/image.svg").size(14)));
   }
 
   menu(t, s) {
