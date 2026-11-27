@@ -34,4 +34,12 @@ dotfiles_manifest() {
     'home/.cursor/permissions.json' "$HOME/.cursor/permissions.json" \
     'home/.cursor/settings.json' "$DOTFILES_CURSOR_USER_DIR/settings.json" \
     'home/.cursor/keybindings.json' "$DOTFILES_CURSOR_USER_DIR/keybindings.json"
+
+  # Herdr desktop app: every file kept under home/.config/herdr-app is part of the
+  # allowlist, so new mods only need adding to the repository.
+  local herdr_app_file
+  while IFS= read -r -d '' herdr_app_file; do
+    herdr_app_file=${herdr_app_file#"$REPO_ROOT"/}
+    printf '%s|%s\n' "$herdr_app_file" "$HOME/.config/herdr-app/${herdr_app_file#home/.config/herdr-app/}"
+  done < <(find "$REPO_ROOT/home/.config/herdr-app" -type f ! -name '.DS_Store' -print0 | sort -z)
 }

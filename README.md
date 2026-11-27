@@ -63,6 +63,9 @@ they are not meant to be run directly.
 - Global `AGENTS.md` instructions shared with Claude via `CLAUDE.md` import
 - Claude settings (default Bash allow for `gh` / `acli`, ask rules for destructive commands, PreToolUse guard) and status line (official `code-review` plugin disabled in favor of Matt Pocock's skill)
 - herdr key bindings and UI preferences
+- Herdr desktop app keys, settings, themes, the Islands layout with its mods
+  (rotating wallpapers, picker tweaks) and workspace icons
+  (`home/.config/herdr-app/`)
 - WezTerm appearance and key bindings
 
 Files under `home/` are organized by application. The manifest maps them to
@@ -89,6 +92,24 @@ patterns. It is installed to both `~/.agents/hooks/` and `~/.cursor/hooks/`.
 
 The application requested as "herdr" is installed on this machine with that
 exact lowercase name and stores its configuration in `~/.config/herdr`.
+
+### Herdr desktop app
+
+Every file under `home/.config/herdr-app/` is installed to the same path under
+`~/.config/herdr-app/`; adding a file to that folder adds it to the manifest.
+Herdr replaces `layouts/islands.json` and `settings.json` when it saves them
+(the wallpaper rotation saves the layout), so those links become plain files
+over time. Run `./scripts/update.sh` to collect them back.
+
+The Islands wallpapers are other people's Steam Workshop items, so the
+repository keeps their IDs instead of the images. Fetch them with a Steam
+account that owns Wallpaper Engine:
+
+```sh
+brew install --cask steamcmd
+steamcmd +login <steam-username> +quit   # once, interactive
+./scripts/herdr-wallpapers.sh <steam-username>
+```
 
 ## Updating the repository
 
@@ -127,6 +148,10 @@ Only portable, user-controlled configuration is included. In particular:
 - herdr logs, Unix sockets, `session.json`, and `release-notes.json` are
   excluded.
 - WezTerm's generated `check_update` state is excluded.
+- Herdr app files the app rewrites on every start (`AGENTS.md`, `*.d.ts`,
+  `frame/`, `icons/`, shipped layouts and mods), its state (`shared.json`,
+  `view.json`, `window.json`, `layouts/.state/`, `data/`, telemetry) and the
+  wallpaper images are excluded.
 
 Do not add credentials directly to this repository. Configure secrets locally
 after setup.

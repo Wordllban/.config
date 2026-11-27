@@ -48,5 +48,18 @@ home/.config/herdr/session.json
 home/.config/herdr/*.log
 home/.config/herdr/*.sock
 
+# Herdr app files the app generates or rewrites on every start, and its state
+home/.config/herdr-app/**/jsconfig.json
+home/.config/herdr-app/**/*.d.ts
+home/.config/herdr-app/AGENTS.md
+home/.config/herdr-app/backgrounds/
+home/.config/herdr-app/data/
+home/.config/herdr-app/frame/
+home/.config/herdr-app/icons/
+home/.config/herdr-app/layouts/.state/
+home/.config/herdr-app/telemetry/
+home/.config/herdr-app/*.error
+home/.config/herdr-app/*.reset-*
+
 # macOS
 .DS_Store
