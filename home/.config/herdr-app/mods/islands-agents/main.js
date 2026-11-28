@@ -86,9 +86,9 @@ const kidStatus = (k, listed) => {
 const SORTS = [
   { id: "priority", label: "Priority", icon: "clock" },
   { id: "grouped", label: "Grouped by space", icon: "layers" },
-  { id: "manual", label: "Manual (drag to sort)", icon: "grip" },
+  { id: "manual", label: "Manual (drag to sort)", icon: "hand" },
 ];
-const sortIcon = (s) => s.icon === "grip" ? "mods/islands-agents/grip.svg" : `mods/workspace-chrome/${s.icon}.svg`;
+const sortIcon = (s) => s.icon === "hand" ? "mods/islands-agents/hand.svg" : `mods/workspace-chrome/${s.icon}.svg`;
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
@@ -666,7 +666,7 @@ export default class Agents extends View {
       const section = byPriority || (manual && r === RANK.blocked);
       const id = section ? `sec-${r}` : manual ? "manual" : `sp-${a.space}`;
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
-      else groups.push({ id, label: section ? SECTION[r] : manual ? "Agents" : a.space_name || "", status: section ? SECTION_STATUS[r] : null, members: [a] });
+      else groups.push({ id, label: section ? SECTION[r] : manual ? "Others" : a.space_name || "", status: section ? SECTION_STATUS[r] : null, members: [a] });
     }
 
     // A group's header; it folds the group. Folded, it says how many and the most urgent state.
@@ -699,7 +699,11 @@ export default class Agents extends View {
     const nameOf = (a) => detail.get(a.address) ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
     const rows = collapsed
       ? railGroups.map((g) => this.tile(t, g, ps, cx, manual))
-      : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
+      : groups.flatMap((g, i) => [
+        // A lone manual list sits right under the "Agents" title, so it needs no header of its own.
+        ...(g.id === "manual" && i === 0 ? [] : [header(g)]),
+        ...(this.folded.has(g.id) && !(g.id === "manual" && i === 0) ? [] : g.members.flatMap(withKids)),
+      ]);
 
     const peeking = collapsed && Boolean(this.peekSpace) && railGroups.length > 0;
     return v_flex()
@@ -737,7 +741,7 @@ export default class Agents extends View {
                 .hover((s) => s.text_color(t.foreground))
                 .on_click(() => openOverlay({ mod: "islands-agents", kind: "popup", width: 200, height: 172, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)
-                .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14)),
+                .child(svg(sortIcon(sort)).size(14)),
             ),
         ),
       )
