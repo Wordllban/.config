@@ -88,6 +88,10 @@ const SORTS = [
   { id: "grouped", label: "Grouped by space", icon: "layers" },
   { id: "manual", label: "Manual (drag to sort)", icon: "hand" },
 ];
+// The selected agent: an accent tint and a 4px fuchsia bar on the left edge (inset px from the row's top and bottom).
+const selFill = (t) => (/^#[0-9a-f]{6}$/i.test(t.accent) ? t.accent + "2e" : t.selected);
+const SEL_BAR = "#df73ff"; // the status line's neon fuchsia, brighter than the theme accent
+const selBar = (t, inset, left = 0) => div().absolute().left(left).top(inset).bottom(inset).w(4).rounded(2).bg(SEL_BAR);
 const sortIcon = (s) => s.icon === "hand" ? "mods/islands-agents/hand.svg" : `mods/workspace-chrome/${s.icon}.svg`;
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
@@ -267,7 +271,7 @@ export default class Agents extends View {
         .rounded(9)
         .items_center()
         .justify_center()
-        .when(s.active, (el) => el.bg(t.selected))
+        .when(s.active, (el) => el.bg(selFill(t)).child(selBar(t, 6, -8)))
         .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
         .when(status !== "idle", (el) => el.child(div().absolute().inset_0().rounded(9).border(2).border_color(t[status])
           .when(status === "blocked", (el) => el.bg(t.blocked + "33"))
@@ -307,10 +311,11 @@ export default class Agents extends View {
         .gap(8)
         .flex_none()
         .items_center()
+        .relative()
         .rounded(7)
         .text_size(12.5)
         .cursor_pointer()
-        .when(on, (el) => el.bg(t.hover))
+        .when(on, (el) => el.bg(selFill(t)).font_semibold().child(selBar(t, 5)))
         .when(!on && st === "blocked", (el) => el.bg(t.blocked + "1f"))
         .hover((el) => el.bg(t.hover))
         .on_click((_e, cx) => {
@@ -471,11 +476,13 @@ export default class Agents extends View {
       .pr(8)
       .rounded(8)
       .h(26)
+      .my(2)
       .flex_none()
       .gap(0)
       .items_center()
       .text_size(12.5)
-      .when(on, (el) => el.bg(t.raised))
+      .relative()
+      .when(on, (el) => el.bg(selFill(t)).child(selBar(t, 5)))
       .hover((s) => s.bg(t.hover))
       .on_click(() => this.peek(k.address))
       .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
@@ -628,11 +635,13 @@ export default class Agents extends View {
         .id(`ag-${a.address}`)
         .px(8)
         .h(30)
+        .my(2) // 4px between rows, as in the spaces list
         .flex_none()
         .rounded(8)
         .items_center()
         .gap(9)
-        .when(a.focused, (el) => el.bg(t.selected))
+        .relative()
+        .when(a.focused, (el) => el.bg(selFill(t)).child(selBar(t, 4)))
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
         .on_hover((on, cx) => {
@@ -649,8 +658,8 @@ export default class Agents extends View {
             cx.notify();
           })).child(pic)))
         .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).when(a.focused, (el) => el.font_semibold()).child(name))
+          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(a.focused ? t.muted : t.dim).child(`\u00b7 ${more}`))))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
