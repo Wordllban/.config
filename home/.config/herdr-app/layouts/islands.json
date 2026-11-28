@@ -172,7 +172,7 @@
                       "id": "files",
                       "type": "block",
                       "content": {
-                        "mod": "files"
+                        "mod": "islands-files"
                       }
                     },
                     {
@@ -203,7 +203,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/purple-nebula-4k.png",
+    "image": "backgrounds/purple-nebula.png",
     "fit": "cover"
   },
   "padding": 12,

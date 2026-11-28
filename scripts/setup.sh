@@ -91,12 +91,14 @@ main() {
   done < <(dotfiles_manifest)
 
   ui_blank
-  ui_section "Herdr workspace icons"
-  herdr_install_terminal_icon
-
-  ui_blank
   ui_section "Cursor extensions"
   ext_install_from_list
+
+  ui_blank
+  ui_section "Herdr icons"
+  # After the extensions, so a fresh machine already has the Material Icon Theme.
+  herdr_install_terminal_icon
+  herdr_install_material_icons
 
   ui_blank
   ui_section "Agent skills"

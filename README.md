@@ -64,7 +64,7 @@ they are not meant to be run directly.
 - Claude settings (default Bash allow for `gh` / `acli`, ask rules for destructive commands, PreToolUse guard) and status line (official `code-review` plugin disabled in favor of Matt Pocock's skill)
 - herdr key bindings and UI preferences
 - Herdr desktop app keys, settings, themes, the Islands layout with its mods
-  (rotating wallpapers, picker tweaks) and workspace icons
+  (rotating wallpapers, picker tweaks, Material file icons) and workspace icons
   (`home/.config/herdr-app/`)
 - WezTerm appearance and key bindings
 
@@ -104,6 +104,12 @@ over time. Run `./scripts/update.sh` to collect them back.
 On macOS, setup also builds the default workspace icon (`space-icons/_default.png`,
 used by every workspace without its own) from the local Terminal app's icon,
 since that artwork is Apple's and stays out of the repository.
+
+The Islands Files panel (`mods/islands-files`, a clone of Herdr's Files mod) draws
+the same file and folder icons as the editor's Material Icon Theme. Setup copies
+them from the newest `pkief.material-icon-theme` installed in Cursor or VS Code
+into `mods/islands-files/material/`, and skips that step when neither has it
+(the panel then shows Herdr's generic icons).
 
 The Islands wallpapers are other people's Steam Workshop items, so the
 repository keeps their IDs instead of the images. Fetch them with a Steam
@@ -154,8 +160,8 @@ Only portable, user-controlled configuration is included. In particular:
 - WezTerm's generated `check_update` state is excluded.
 - Herdr app files the app rewrites on every start (`AGENTS.md`, `*.d.ts`,
   `frame/`, `icons/`, shipped layouts and mods), its state (`shared.json`,
-  `view.json`, `window.json`, `layouts/.state/`, `data/`, telemetry) and the
-  wallpaper images are excluded.
+  `view.json`, `window.json`, `layouts/.state/`, `data/`, telemetry), the
+  wallpaper images and the Material Icon Theme icons are excluded.
 
 Do not add credentials directly to this repository. Configure secrets locally
 after setup.

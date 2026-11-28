@@ -2,8 +2,17 @@
 // A viewed done agent stays in Done until left.
 
 import { View, div, image, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
+import { v_flex, h_flex, Popup } from "gpui-base";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, settings, exec, watchFolder, appHome, checking } from "herdr";
+import * as fs from "fs/promises";
+
+// Space icons as islands-spaces finds them: space-icons/<space>.png, else the repo's, else _default.png.
+const ICONS = "space-icons";
+const ICON_FILE = /\.(png|jpe?g|svg)$/i;
+const DEFAULT_ICON = "_default";
+// The letter tile's colors, the same as islands-spaces draws them.
+const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
+const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 
 // The islands' fill at the opacity in islands-workspace-chrome/settings.json (1 when unset).
 // Over a background picture with see-through terminals, at the terminals' opacity instead.
@@ -67,6 +76,7 @@ function title(tab, l) {
   return (tab.name === prog || !tab.named) && telling ? live : tab.name;
 }
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
+const STATUS = { 4: "blocked", 3: "done", 2: "working", 1: "idle" };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
 // blocked. It's never done: it reports to its parent, and the parent's done is the news.
 const kidStatus = (k, listed) => {
@@ -105,6 +115,199 @@ export default class Agents extends View {
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
     cx.timer.every(30000, (cx) => cx.notify());
+    this.peekSpace = null; // the space whose rail tile opened the panel
+    this.repos = {}; // JSON [machine, folder] -> repo name, null: none (yet)
+    this.icons = new Map(); // lower-case name -> file in ICONS
+    if (!checking()) cx.spawn(async (cx) => {
+      const dir = `${appHome()}/${ICONS}`;
+      try {
+        for (;;) {
+          const names = await fs.readdir(dir);
+          this.icons = new Map(names.filter((n) => ICON_FILE.test(n)).map((n) => [n.replace(ICON_FILE, "").toLowerCase(), n]));
+          cx.notify();
+          await watchFolder(dir);
+        }
+      } catch {} // no folder: letter tiles only
+    });
+  }
+
+  // The repo a space's first terminal is in, named as islands-spaces names it (a worktree by its
+  // main checkout). Asked once per place; null until git answers, or when it isn't a repo.
+  repoOf(s, ps, cx) {
+    const tabs = new Set(s.tabs.map((c) => c.id));
+    const cwd = ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
+    if (!cwd) return null;
+    const key = JSON.stringify([s.machine ?? null, cwd]);
+    if (!(key in this.repos) && !checking()) {
+      this.repos[key] = null;
+      cx.spawn(async (cx) => {
+        try {
+          const r = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, on: s.machine });
+          const repo = r.code === 0 ? r.stdout.trim() : "";
+          if (!repo) return;
+          this.repos[key] = repo.endsWith("/.git") ? base(repo.slice(0, -5)) : base(repo).replace(/\.git$/, "");
+          cx.notify();
+        } catch {}
+      });
+    }
+    return this.repos[key];
+  }
+
+  avatar(t, s, size, radius, ps, cx) {
+    const file = this.icons.get(s.name.toLowerCase())
+      ?? (this.icons.size ? this.icons.get(this.repoOf(s, ps, cx)?.toLowerCase()) ?? this.icons.get(DEFAULT_ICON) : undefined);
+    if (file) return image(`${ICONS}/${file}`).size(size).flex_none().rounded(radius);
+    const color = shared("space.colors")?.[s.id] ?? "ansi6";
+    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
+    return h_flex().size(size).flex_none().rounded(radius).bg(fill).items_center().justify_center()
+      .text_size(size / 2).font_bold().text_color("#ffffff").child([...s.name][0]?.toUpperCase() ?? "?");
+  }
+
+  // Closes the panel once the pointer is outside both the rail and the panel. Window moves
+  // keep arriving over terminals, where hover exits from the panel's layer don't.
+  peekTrack(part, e, cx) {
+    this[part] = e.bounds;
+    if (!this.peekSpace) return;
+    const p = e.position, slack = 6;
+    const inside = (b) => b && p.x >= b.x - slack && p.x <= b.x + b.width + slack && p.y >= b.y - slack && p.y <= b.y + b.height + slack;
+    if (inside(this.railBox) || inside(this.panelBox)) return;
+    this.peekSpace = null;
+    cx.notify();
+  }
+
+  // The panel stays while the pointer is on the rail or on the panel; the grace lets it cross between them.
+  peekHover(part, on, cx) {
+    this[part] = on;
+    if (on || !this.peekSpace) return;
+    cx.timer.after(150, (cx) => {
+      if (!this.peekSpace || this.onRail || this.onPanel) return;
+      this.peekSpace = null;
+      cx.notify();
+    });
+  }
+
+  // One rail tile per space: its icon, outlined in its most urgent agent's state, a dot per agent.
+  tile(t, g, ps, cx) {
+    const s = g.space;
+    const status = STATUS[g.rank];
+    const pip = (a) => {
+      const st = STATUS[this.rank(a)] ?? "idle";
+      const dot = div().size(5).rounded(3).flex_none();
+      return st === "idle" ? dot.border(1).border_color(t.idle ?? t.dim) : dot.bg(t[st]);
+    };
+    return v_flex()
+      .id(`sp-${s.id}`)
+      .flex_none()
+      .items_center()
+      .gap(5)
+      .cursor_pointer()
+      .on_hover((on, cx) => {
+        if (!on || this.peekSpace === s.id) return;
+        this.peekSpace = s.id;
+        cx.notify();
+      })
+      .on_click(() => run("pane.focus", { pane: g.members[0].pane }))
+      .child(h_flex()
+        .id(`sp-tile-${s.id}`)
+        .relative()
+        .size(40)
+        .rounded(9)
+        .items_center()
+        .justify_center()
+        .when(s.active, (el) => el.bg(t.selected))
+        .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
+        .when(status !== "idle", (el) => el.child(div().absolute().inset_0().rounded(9).border(2).border_color(t[status])
+          .when(status === "blocked", (el) => el.bg(t.blocked + "33"))
+          .when(status === "working", (el) => el.loop("opacity", { from: 0.35, to: 1, period: 1200 }))))
+        .child(div().when(status === "idle", (el) => el.opacity(0.5)).child(this.avatar(t, s, 26, 6, ps, cx)))
+        .when(g.members.length > 1, (el) => el.child(h_flex().absolute().top(-4).right(-4).min_w(16).h(16).px(4)
+          .rounded(8).bg(t.border).border(2).border_color(t.chrome).items_center().justify_center()
+          .text_size(9).font_semibold().text_color(t.foreground).child(String(g.members.length))))
+        .when(Boolean(s.machine), (el) => el.child(h_flex().absolute().bottom(-3).right(-3).size(16).rounded(8)
+          .bg(t.chrome).border(1).border_color(t.border).items_center().justify_center().text_color(t.ansi6)
+          .child(svg("mods/workspace-chrome/server.svg").size(9)))))
+      // Four dots fit under a 40px tile; the count badge says how many there are.
+      .child(h_flex().h(5).gap(3).children(g.members.slice(0, 4).map(pip)));
+  }
+
+  mark(t, st) {
+    const box = h_flex().size(14).flex_none().rounded(7).items_center().justify_center();
+    if (st === "blocked") return box.bg(t.blocked).text_size(9).font_bold().text_color(t.background).child("!");
+    if (st === "working") return box.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
+    if (st === "done") return box.bg(t.done).text_color(t.background).child(svg("mods/workspace-chrome/check.svg").size(9));
+    return box.child(div().size(10).rounded(5).border(2).border_color(t.idle ?? t.dim));
+  }
+
+  // Beside the rail: every space with agents, the hovered tile's space highlighted.
+  panel(t, groups, ctx, cx) {
+    const { all, shown, now, ps, nameOf } = ctx;
+    const row = (a) => {
+      const st = STATUS[this.rank(a)] ?? "idle";
+      const on = a.address === shown;
+      const subs = this.tree(all, a.address).length;
+      const when = this.since(a);
+      const detail = on ? "shown" : subs ? `+${subs} sub` : when ? duration(now - when) : null;
+      return h_flex()
+        .id(`pk-${a.address}`)
+        .h(26)
+        .px(8)
+        .gap(8)
+        .flex_none()
+        .items_center()
+        .rounded(7)
+        .text_size(12.5)
+        .cursor_pointer()
+        .when(on, (el) => el.bg(t.hover))
+        .when(!on && st === "blocked", (el) => el.bg(t.blocked + "1f"))
+        .hover((el) => el.bg(t.hover))
+        .on_click((_e, cx) => {
+          run("pane.focus", { pane: a.pane });
+          this.peekSpace = null;
+          this.onPanel = false;
+          cx.notify();
+        })
+        .child(this.mark(t, st))
+        .child(div().flex_1().min_w(0).truncate().text_color(st === "idle" ? t.muted : t.foreground)
+          .when(st === "blocked", (el) => el.font_semibold()).child(nameOf(a)))
+        .when(Boolean(detail), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(detail)));
+    };
+    const section = (g) => {
+      const s = g.space;
+      const on = s.id === this.peekSpace;
+      return v_flex()
+        .id(`pk-sp-${s.id}`)
+        .flex_none()
+        .rounded(9)
+        .pt(2)
+        .pb(4)
+        .when(on, (el) => el.bg(t.raised))
+        .child(h_flex().px(8).pt(7).pb(3).gap(7).items_center().text_size(10.5).font_semibold()
+          .child(div().when(g.rank === RANK.idle, (el) => el.opacity(0.6)).child(this.avatar(t, s, 16, 4, ps, cx)))
+          .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(s.name.toUpperCase()))
+          .child(div().flex_none().text_color(s.machine ? t.ansi6 : t.dim).child(s.machine ?? String(g.members.length))))
+        .children(g.members.map(row));
+    };
+    // The left padding bridges the gap to the rail (and overlaps it a little), so crossing it keeps the panel.
+    return div()
+      .id("peek")
+      .pl(14)
+      .on_hover((on, cx) => this.peekHover("onPanel", on, cx))
+      .on_window_mouse_move((e, cx) => this.peekTrack("panelBox", e, cx))
+      .child(v_flex()
+        .id("peek-list")
+        .w(306)
+        .max_h(Math.max(160, this.railHeight ?? 480))
+        .pt(4)
+        .px(6)
+        .pb(6)
+        .gap(2)
+        .bg(t.popover)
+        .border(1)
+        .border_color(t.border)
+        .rounded(12)
+        .shadow_lg()
+        .overflow_y_scrollbar()
+        .children(groups.map(section)));
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
@@ -261,11 +464,29 @@ export default class Agents extends View {
     const pinned = list.filter((a) => a.pinned);
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
-    setAgentOrder(list.map((a) => a.address));
 
-    const withKids = (a, i) => {
-      const subs = collapsed ? [] : this.tree(all, a.address);
-      const r = row(a, i, subs);
+    // The rail: one tile per space, pinned agents' spaces first, then the most urgent; ties keep the
+    // list's order. Within a space, the most urgent agent leads (a click on the tile goes to it).
+    const spaceList = spaces();
+    const ps = panes();
+    let railGroups = [];
+    if (collapsed) {
+      const byId = new Map(spaceList.map((s) => [s.id, s]));
+      const members = new Map();
+      for (const a of list) members.set(a.space, [...(members.get(a.space) ?? []), a]);
+      railGroups = [...members]
+        .filter(([id]) => byId.has(id))
+        .map(([id, m]) => {
+          const sorted = [...m].sort((x, y) => rankOf(y) - rankOf(x));
+          return { space: byId.get(id), members: sorted, rank: rankOf(sorted[0]) || RANK.idle, pinned: m.some((a) => a.pinned) };
+        })
+        .sort((x, y) => y.pinned - x.pinned || y.rank - x.rank);
+    } else this.peekSpace = null;
+    setAgentOrder((collapsed ? railGroups.flatMap((g) => g.members) : list).map((a) => a.address));
+
+    const withKids = (a) => {
+      const subs = this.tree(all, a.address);
+      const r = row(a, subs);
       if (this.folded.has(a.address)) return [r];
       return [r, ...subs.map((s) => this.subRow(t, s, shown, byPriority))];
     };
@@ -300,8 +521,8 @@ export default class Agents extends View {
     // agent's own title, never an automatic tab number unless two rows would
     // otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
-    const leads = leadPanes(panes());
-    const tabLabels = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, title(tab, leads.get(tab.id))]));
+    const leads = leadPanes(ps);
+    const tabLabels = new Map(spaceList.flatMap(s => s.tabs).map(tab => [tab.id, title(tab, leads.get(tab.id))]));
     const labels = new Map(list.map(a => [a.address, tabLabels.get(a.tab) ?? (a.title || a.program?.name || "")]));
     const label = (a) => labels.get(a.address);
     const detail = new Map(list.map(a => [a.address, /^\d+$/.test(label(a)) ? null : label(a)]));
@@ -311,26 +532,11 @@ export default class Agents extends View {
       if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
     }
 
-    const row = (a, i, subs = []) => {
+    const row = (a, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-      if (collapsed) {
-        return h_flex()
-          .id(`ag-${a.address}`)
-          .h(26)
-          .w(34) // fixed width, centered by the list, so a wider rail doesn't stretch it
-          .px(4)
-          .rounded(6)
-          .flex_none()
-          .items_center()
-          .gap(4)
-          .hover((s) => s.bg(t.hover))
-          .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(t.muted).child(String(i + 1)))
-          .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
-      }
       const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
@@ -354,7 +560,7 @@ export default class Agents extends View {
       // Under a space header the space goes without saying; an automatic tab number says nothing.
       // Without a space header above (priority, pinned) the row names its space.
       const full = byPriority || isPinned;
-      const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+      const name = full ? a.space_name || label(a) : nameOf(a);
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
@@ -425,18 +631,28 @@ export default class Agents extends View {
           .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
           .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
     };
+    const nameOf = (a) => detail.get(a.address) ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
     const rows = collapsed
-      ? list.flatMap(withKids)
+      ? railGroups.map((g) => this.tile(t, g, ps, cx))
       : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
 
+    const peeking = collapsed && Boolean(this.peekSpace) && railGroups.length > 0;
     return v_flex()
+      .id("agents")
       .size_full()
       .min_h(0)
       .rounded(13) // its own card now, so no top divider
       .overflow_hidden()
       .bg(islandFill(t.chrome))
       .text_size(13)
-      .when(collapsed, (el) => el.pt(10))
+      .when(collapsed, (el) => el
+        .pt(6)
+        .on_hover((on, cx) => this.peekHover("onRail", on, cx))
+        .when(peeking, (el) => el.on_window_mouse_move((e, cx) => this.peekTrack("railBox", e, cx)))
+        .on_size_change((size) => { this.railHeight = size.height / (Number(settings().zoom) || 1); })
+        // The hover panel, pinned by its top left to the island's top right.
+        .child(Popup.new("peek", div().size(0)).anchor("top_left").absolute().top(0).right(4)
+          .when(peeking, (el) => el.content(this.panel(t, railGroups, { all, shown, now, ps, nameOf }, cx)))))
       .when(!collapsed, (el) =>
         el.child(
           h_flex()
@@ -463,6 +679,6 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).when(collapsed, (el) => el.items_center()).overflow_y_scrollbar().mode("always").children(rows));
+      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).when(collapsed, (el) => el.items_center()).overflow_y_scrollbar().mode("always").when(collapsed, (el) => el.pt(4).pb(10).gap(10)).children(rows));
   }
 }
