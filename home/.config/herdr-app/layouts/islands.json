@@ -81,7 +81,7 @@
         }
       ],
       "size": {
-        "px": 248
+        "px": 56
       },
       "min": 44,
       "max": 480,
@@ -221,7 +221,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/purple-abstract-4k.png",
+    "image": "backgrounds/purple-nebula.png",
     "fit": "cover"
   },
   "padding": 12,
@@ -234,8 +234,8 @@
   "gap": 12,
   "titlebar": "none",
   "traffic_lights": [
-    24,
-    24
+    -200,
+    -200
   ],
   "preview": "layouts/islands.svg"
 }

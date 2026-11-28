@@ -192,8 +192,10 @@ export default class Tabs extends View {
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons: then
     // the tabs clear them (by at least 10px). Otherwise they line up with the main panel's left edge.
+    // The tab bar starts after the layout's outer padding, the sidebar and the gap after it.
+    const tabsLeft = (root?.padding ?? 0) + (sidebar?.hidden ? 0 : (sidebar?.size?.px ?? 0) + (root?.gap ?? 0));
     const lightsOverlap = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
-      ? (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0)
+      ? (root.traffic_lights[0] + 56) / settings().zoom - tabsLeft
       : 0;
     const lightsPadding = lightsOverlap > 0 ? Math.max(10, lightsOverlap) : 0;
     const panel = find(root, "panel"), body = find(root, "panel-body");

@@ -488,7 +488,7 @@ export default class Spaces extends View {
     const color = colors[w.id] ?? "ansi6";
     const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
     // The macOS rail (78 px, wide enough for the window buttons) has room for bigger tiles.
-    const big = (find(layout(), "sidebar")?.size?.px ?? 0) >= 70;
+    const big = (find(layout(), "sidebar")?.size?.px ?? 0) >= 56;
     return h_flex()
       .id(`space-${w.id}`)
       .size(big ? 40 : 28)

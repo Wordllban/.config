@@ -73,6 +73,16 @@ function seeThroughOpacity() {
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 100;
+// The macOS window buttons: in the brand card while the sidebar is wide; on the 56px rail they
+// don't fit in it, so the card turns into an empty corner and they sit there, ending before the
+// tab bar starts (12 padding + 56 + 12 gap = 80; the buttons take about 52 from x = 20).
+const LIGHTS_X = 24;
+const LIGHTS_X_RAIL = 20;
+const LIGHTS_Y = 24;
+// Herdr can only move the macOS window buttons, not remove them: placed far outside the window
+// they don't show. Close, minimize and full screen remain in the menu bar and on their keys.
+const HIDE_WINDOW_BUTTONS = true;
+const OFFSCREEN = [-200, -200];
 
 // To the rail (on macOS wide enough for the traffic lights), or back to the width it had.
 function toggleSidebar() {
@@ -80,7 +90,7 @@ function toggleSidebar() {
   if (!narrow()) setShared("sidebar.width", width);
   // Mods edited before the rail went by width still read the flag.
   setShared("sidebar.collapsed", !narrow());
-  run("layout.resize", { id: "sidebar", px: narrow() ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 78 : 44 });
+  run("layout.resize", { id: "sidebar", px: narrow() ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 56 : 44 });
 }
 
 export default class WorkspaceChrome extends View {
@@ -132,7 +142,7 @@ export default class WorkspaceChrome extends View {
     if (!props()?.footer) syncSeeThrough();
     if (props()?.footer) {
       // Bigger icons on the macOS rail, matching the space tiles.
-      const big = collapsed && (find(layout(), "sidebar")?.size?.px ?? 0) >= 70;
+      const big = collapsed && (find(layout(), "sidebar")?.size?.px ?? 0) >= 56;
       const row = (id, icon, label, dim, action) => h_flex().id(id).h(28).px(collapsed ? 6 : 8).gap(9).items_center().rounded(8).when(collapsed, el => el.justify_center())
         .text_color(dim ? t.dim : t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
         .on_click(action).child(svg(`mods/islands-workspace-chrome/${icon}.svg`).size(big ? 18 : 14))
@@ -151,11 +161,23 @@ export default class WorkspaceChrome extends View {
     }
     // A narrow sidebar drops the logo, then search, so nothing overlaps.
     // Room needed: left padding, logo 20, buttons 26 each, gaps 4, right padding 10, plus the card border.
-    const lights = window()?.platform === "macos" && !window()?.fullscreen;
+    const lights = window()?.platform === "macos" && !window()?.fullscreen && !HIDE_WINDOW_BUTTONS;
     const left = lights ? 76 : 14;
-    const width = find(layout(), "sidebar")?.size?.px ?? Infinity;
-    // On macOS the sidebar never gets narrower than the window buttons plus a 12pt inset on each side.
-    if (lights && width < 78) run("layout.resize", { id: "sidebar", px: 78 });
+    const root = layout();
+    const width = find(root, "sidebar")?.size?.px ?? Infinity;
+    const emptyCorner = collapsed && lights;
+    const want = HIDE_WINDOW_BUTTONS ? OFFSCREEN : [emptyCorner ? LIGHTS_X_RAIL : LIGHTS_X, LIGHTS_Y];
+    const brand = find(root, "brand");
+    const placed = root?.traffic_lights;
+    if (Array.isArray(placed) && (placed[0] !== want[0] || placed[1] !== want[1] || Boolean(brand?.border) === emptyCorner)) {
+      const next = JSON.parse(JSON.stringify(root));
+      next.traffic_lights = want;
+      const card = find(next, "brand");
+      if (card && emptyCorner) delete card.border;
+      else if (card) card.border = { width: 1, color: "border" };
+      run("layout.set", { layout: next });
+    }
+    if (emptyCorner) return div();
     const showSearch = width >= left + 26 + 4 + 26 + 10 + 4;
     const showLogo = width >= left + 20 + 4 + 26 + 4 + 26 + 10 + 4;
     return h_flex().size_full().rounded(13).overflow_hidden().bg(islandFill(t.chrome)).when(collapsed, el => el.justify_center()).when(!collapsed, el => el.pl(14).pr(10)).gap(4).items_center().text_size(13.5)
@@ -165,7 +187,6 @@ export default class WorkspaceChrome extends View {
       // The macOS rail without traffic lights (full screen) has the row free: the logo alone.
       .when(collapsed && window()?.platform === "macos" && Boolean(window()?.fullscreen), el => el.child(image("frame/welcome/herdr.png").size(20).flex_none().rounded(5)))
       .when(!collapsed && showSearch, el => el.child(this.button("search", svg("mods/islands-workspace-chrome/search.svg").size(15), () => run("mod.open", { name: "islands-picker" }))))
-      // On the macOS rail the traffic lights fill the row; the agents list's » unfolds it.
-      .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/islands-workspace-chrome/sidebar.svg").size(15), toggleSidebar)));
+      .when(!(collapsed && window()?.platform === "macos" && Boolean(window()?.fullscreen)), el => el.child(this.button("sidebar-toggle", svg("mods/islands-workspace-chrome/sidebar.svg").size(15), toggleSidebar)));
   }
 }
