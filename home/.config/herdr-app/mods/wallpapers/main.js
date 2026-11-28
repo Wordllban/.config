@@ -75,6 +75,8 @@ export default class Wallpapers extends View {
   // and sends "next" to the card, so closing the popup never cancels a rotation half-way.
   init(_props, cx) {
     this.isMenu = Boolean(props()?.menu);
+    // headless: the block only hosts the timer; a button elsewhere sends "menu" for the popup.
+    this.headless = Boolean(props()?.headless);
     this.runsTimer = !this.isMenu && !checking();
     if (!this.runsTimer) return;
     this.arm(cx);
@@ -107,7 +109,7 @@ export default class Wallpapers extends View {
     const s = state();
     if (this.isMenu) return this.menu(theme(), s);
     if (this.runsTimer && this.armedMinutes !== intervalMinutes(s.minutes)) this.arm(cx);
-    return this.card(theme());
+    return this.headless ? div() : this.card(theme());
   }
 
   // A pill like the tab bar's Files/Changes one: one icon button, lit only under the pointer.

@@ -1,6 +1,6 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, run, props, window, shared, setShared, updates, layout, appHome, readTextFile, watchFolder } from "herdr";
+import { theme, run, props, window, shared, setShared, updates, layout, appHome, readTextFile, watchFolder, spaces, agents } from "herdr";
 
 // A #rrggbb color at an opacity (0..1), as #rrggbbaa. Other colors stay as they are.
 const fade = (c, o) => typeof o !== "number" || o >= 1 || !/^#[0-9a-f]{6}$/i.test(c)
@@ -102,6 +102,24 @@ export default class WorkspaceChrome extends View {
       }
     });
   }
+  // The shown space's machine (an icon when it is this computer), its branch, and its agents:
+  // a red "N needs you" when any is waiting on the person.
+  status(t) {
+    const space = spaces().find(s => s.active);
+    const list = agents();
+    const needs = list.filter(a => a.status === "blocked").length;
+    const icon = (name, color) => svg(`mods/islands-workspace-chrome/${name}.svg`).size(12).flex_none().text_color(color);
+    return h_flex().h(28).px(8).gap(10).items_center().min_w(0).text_size(11.8).text_color(t.muted)
+      .child(h_flex().id("status-machine").flex_none().gap(5).items_center().tooltip(space?.machine ?? "This computer")
+        .child(icon(space?.machine ? "server" : "monitor", t.working))
+        .when(Boolean(space?.machine), el => el.child(div().max_w(70).truncate().child(space.machine))))
+      .when(Boolean(space?.branch), el => el.child(h_flex().min_w(0).gap(5).items_center()
+        .child(icon("branch", t.accent)).child(div().min_w(0).truncate().child(space.branch))))
+      .child(h_flex().flex_none().gap(5).items_center()
+        .child(div().size(6).rounded(3).bg(needs > 0 ? t.blocked : list.length > 0 ? t.done : t.dim))
+        .child(needs > 0 ? div().text_color(t.blocked).child(`${needs} needs you`) : div().child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`)));
+  }
+
   button(id, label, action) {
     const t = theme();
     return div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))
@@ -119,10 +137,17 @@ export default class WorkspaceChrome extends View {
         .text_color(dim ? t.dim : t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
         .on_click(action).child(svg(`mods/islands-workspace-chrome/${icon}.svg`).size(big ? 18 : 14))
         .when(!collapsed, el => el.child(div().min_w(0).truncate().child(label)));
-      return v_flex().size_full().rounded(13).overflow_hidden().bg(islandFill(t.chrome)).px(collapsed ? 5 : 8).py(8).text_size(13) // its own card, no divider
-        .child(row("settings", "settings", "Settings", false, () => run("app.settings"))
-          .when(Boolean(updates().app.ready), el => el.child(div().size(6).rounded_full().bg(t.accent))))
-        .child(row("machine", "plus", "Add machine", true, () => run("mod.open", { name: "machine-add" })));
+      const settings = row("settings", "settings", "Settings", false, () => run("app.settings"))
+        .when(Boolean(updates().app.ready), el => el.child(div().size(6).rounded_full().bg(t.accent)));
+      const card = v_flex().size_full().rounded(13).overflow_hidden().bg(islandFill(t.chrome)).px(collapsed ? 5 : 8).py(8).text_size(13); // its own card, no divider
+      if (collapsed) return card.child(settings).child(row("machine", "plus", "Add machine", true, () => run("mod.open", { name: "machine-add" })));
+      // Wide: the status line (what the old bottom status bar showed) over Settings and an
+      // Add machine button, in the same 72px.
+      return card.child(this.status(t)).child(h_flex().items_center().gap(2)
+        .child(settings.flex_1().min_w(0))
+        .child(h_flex().id("machine").size(28).flex_none().items_center().justify_center().rounded(8).text_color(t.dim)
+          .hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip("Add machine")
+          .on_click(() => run("mod.open", { name: "machine-add" })).child(svg("mods/islands-workspace-chrome/plus.svg").size(14))));
     }
     // A narrow sidebar drops the logo, then search, so nothing overlaps.
     // Room needed: left padding, logo 20, buttons 26 each, gaps 4, right padding 10, plus the card border.

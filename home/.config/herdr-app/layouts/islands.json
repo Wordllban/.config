@@ -95,11 +95,6 @@
         {
           "id": "top-row",
           "type": "row",
-          "size": {
-            "px": 38
-          },
-          "gap": 8,
-          "resizable": false,
           "children": [
             {
               "id": "tabs",
@@ -110,19 +105,22 @@
                   "part": "tabs"
                 }
               },
-              "window_drag": true,
               "size": {
                 "weight": 1
-              }
+              },
+              "window_drag": true
             },
             {
               "id": "wallpaper",
               "type": "block",
               "content": {
-                "mod": "wallpapers"
+                "mod": "wallpapers",
+                "props": {
+                  "headless": true
+                }
               },
               "size": {
-                "px": 48
+                "px": 0
               }
             },
             {
@@ -131,15 +129,21 @@
               "content": {
                 "mod": "islands-tabs",
                 "props": {
-                  "part": "actions"
+                  "part": "actions",
+                  "wallpaper": true
                 }
               },
               "size": {
-                "px": 110
+                "px": 140
               },
               "window_drag": true
             }
-          ]
+          ],
+          "size": {
+            "px": 38
+          },
+          "gap": 8,
+          "resizable": false
         },
         {
           "id": "work-body",
@@ -210,21 +214,6 @@
           ],
           "padding": 0,
           "gap": 12
-        },
-        {
-          "id": "status",
-          "type": "block",
-          "content": {
-            "mod": "islands-workspace-status"
-          },
-          "size": {
-            "px": 32
-          },
-          "border": {
-            "width": 1,
-            "color": "border"
-          },
-          "radius": 14
         }
       ],
       "gap": 12,
@@ -232,7 +221,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/purple-space-blurred.jpg",
+    "image": "backgrounds/purple-abstract-4k.png",
     "fit": "cover"
   },
   "padding": 12,

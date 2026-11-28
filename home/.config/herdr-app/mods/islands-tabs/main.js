@@ -56,6 +56,8 @@ const over = (base, top) => {
   return "#" + [0, 2, 4].map(i => Math.round(ch(m[1], i) * a + ch(b[1], i) * (1 - a)).toString(16).padStart(2, "0")).join("");
 };
 const hoverFill = (t) => islandFill(over(t.surface, t.hover));
+// Space between tab pills; fitTabs uses it too, to tell how many fit.
+const TAB_GAP = 6;
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 
@@ -119,7 +121,7 @@ export default class Tabs extends View {
   // icons, and if even that is too wide, the run around the active tab that fits. The wheel and
   // clicks on the faded edge tabs reach the rest.
   fitTabs(tabs, width) {
-    const room = this.stripWidth, gap = 3;
+    const room = this.stripWidth, gap = TAB_GAP;
     const full = tabs.map(c => width(c, false));
     if (!room || full.reduce((n, w) => n + w + gap, -gap) <= room) return { compact: false, from: 0, to: tabs.length };
     const w = tabs.map((c, i) => c.active ? full[i] : width(c, true));
@@ -212,6 +214,10 @@ export default class Tabs extends View {
     // The buttons on the right share one card, like the sidebar's, flush with the main panel's right edge.
     const actions = h_flex().id("tab-actions").flex_none().h_full().px(10).gap(2).items_center().rounded(14).bg(islandFill(t.chrome)).border(1).border_color(edge(t))
         .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+        // props.wallpaper: a wallpaper button after "+", opening the wallpapers mod's settings popup.
+        .when(props()?.wallpaper === true, el => el.child(h_flex().id("tab-wallpaper").size(26).flex_none().items_center().justify_center().rounded(6)
+          .text_color(t.muted).hover(s => s.bg(hoverFill(t))).tooltip("Wallpaper").on_mouse_down("left", stop)
+          .on_click(() => run("wallpapers.menu")).child(svg("mods/wallpapers/image.svg").size(14))))
         .when(enabled.includes("files"), el => el.child(panelButton("files", "mods/files/file.svg")))
         .when(enabled.includes("changes"), el => el.child(panelButton("changes", "mods/changes/changes.svg")))
         .when(w?.buttons, el => el.child(div().w(1).h(16).mx(3).flex_none().bg(edge(t)))
@@ -231,7 +237,7 @@ export default class Tabs extends View {
     return h_flex().size_full().min_w(0).pl(lightsPadding).gap(3).items_center() // no fill: the canvas shows through
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar()
+      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(TAB_GAP).overflow_x_scrollbar()
         .on_size_change((s, cx) => { const w = Math.floor(s.width); if (w !== this.stripWidth) { this.stripWidth = w; cx.notify(); } })
         .children(strip))
       .when(part !== "tabs", el => el.child(actions));
