@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, props, updates } from "herdr";
+import { spaces, panes, run, openOverlay, closeOverlay, theme, window, shared, layout, settings, props, updates, nextCommand, checking } from "herdr";
 
 // The islands' fill at the opacity in islands-workspace-chrome/settings.json (1 when unset).
 // Over a background picture with see-through terminals, at the terminals' opacity instead.
@@ -83,9 +83,31 @@ function find(node, id) {
 }
 
 export default class Tabs extends View {
-  init() {
+  init(_p, cx) {
     this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
+    // Only the copy drawing the button card answers ⌘/ (keys.json: "islands-tabs.keys").
+    if (props()?.part === "tabs" || checking()) return;
+    cx.spawn(async () => {
+      for (;;) if ((await nextCommand()) === "keys") this.toggleKeys();
+    });
+  }
+
+  // The cheatsheet drops down under its button; from a key before any click, it opens centered.
+  toggleKeys() {
+    const closedAt = shared("keys.closedAt") ?? 0;
+    if (this.keysOverlay && this.keysOpenedAt > closedAt) {
+      closeOverlay(this.keysOverlay);
+      this.keysOverlay = null;
+      return;
+    }
+    // A press on the button closes the open sheet first; its click must not reopen it.
+    if (Date.now() - closedAt < 400) return;
+    const z = Number(settings().zoom) || 1, width = 460, height = 600, b = this.keysBox;
+    this.keysOverlay = b
+      ? openOverlay({ mod: "islands-keys", kind: "popup", width, height, at: { x: b.x + b.width - width * z, y: b.y + b.height + 8 * z } })
+      : openOverlay({ mod: "islands-keys", kind: "dialog", width, height });
+    this.keysOpenedAt = Date.now();
   }
 
   // The side panel is remembered per space: switching shows that space's choice
@@ -220,6 +242,8 @@ export default class Tabs extends View {
         .when(enabled.includes("files"), el => el.child(panelButton("files", "mods/files/file.svg")))
         .when(enabled.includes("changes"), el => el.child(panelButton("changes", "mods/changes/changes.svg")))
         .child(div().w(1).h(16).mx(3).flex_none().bg(edge(t)))
+        .child(iconButton("tab-keys", "mods/islands-tabs/keyboard.svg", "Keyboard shortcuts (⌘/)", () => this.toggleKeys())
+          .on_mouse_down("left", (e) => { this.keysBox = e.bounds; }))
         .child(iconButton("tab-machine", "mods/islands-workspace-chrome/monitor.svg", "Add machine", () => run("mod.open", { name: "machine-add" })))
         .child(iconButton("tab-settings", "mods/islands-workspace-chrome/settings.svg", "Settings", () => run("app.settings"))
           .when(Boolean(updates().app.ready), el => el.relative().child(div().absolute().top(4).right(4).size(6).rounded_full().bg(t.accent))))

@@ -116,7 +116,7 @@
                 }
               },
               "size": {
-                "px": 204
+                "px": 232
               },
               "window_drag": true
             }
@@ -203,7 +203,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/purple-nebula.png",
+    "image": "backgrounds/purple-space-wide.png",
     "fit": "cover"
   },
   "padding": 12,

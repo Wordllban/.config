@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "overlay": { "width": 460, "height": 600 },
+  "palette": [
+    { "title": "Keyboard shortcuts", "command": "islands-tabs.keys", "words": "keys shortcuts keybindings cheatsheet help" }
+  ]
+}
