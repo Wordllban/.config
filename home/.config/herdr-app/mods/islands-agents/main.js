@@ -274,9 +274,8 @@ export default class Agents extends View {
         .when(s.active, (el) => el.bg(selFill(t)).child(selBar(t, 6, -8)))
         .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
         .when(status !== "idle", (el) => el.child(div().absolute().inset_0().rounded(9).border(2).border_color(t[status])
-          .when(status === "blocked", (el) => el.bg(t.blocked + "33"))
-          .when(status === "working", (el) => el.loop("opacity", { from: 0.35, to: 1, period: 1200 }))))
-        .child(div().when(status === "idle", (el) => el.opacity(0.5)).child(this.avatar(t, s, 26, 6, ps, cx)))
+          .when(status === "blocked", (el) => el.bg(t.blocked + "33"))))
+        .child(div().when(status === "idle" && !s.active, (el) => el.opacity(0.5)).child(this.avatar(t, s, 26, 6, ps, cx)))
         .when(g.members.length > 1, (el) => el.child(h_flex().absolute().top(-4).right(-4).min_w(16).h(16).px(4)
           .rounded(8).bg(t.border).border(2).border_color(t.chrome).items_center().justify_center()
           .text_size(9).font_semibold().text_color(t.foreground).child(String(g.members.length))))
@@ -325,7 +324,7 @@ export default class Agents extends View {
           cx.notify();
         })
         .child(this.mark(t, st))
-        .child(div().flex_1().min_w(0).truncate().text_color(st === "idle" ? t.muted : t.foreground)
+        .child(div().flex_1().min_w(0).truncate().text_color(st === "idle" && !on ? t.muted : t.foreground)
           .when(st === "blocked", (el) => el.font_semibold()).child(nameOf(a)))
         .when(Boolean(detail), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(detail)));
     };
@@ -340,7 +339,7 @@ export default class Agents extends View {
         .pb(4)
         .when(on, (el) => el.bg(t.raised))
         .child(h_flex().px(8).pt(7).pb(3).gap(7).items_center().text_size(10.5).font_semibold()
-          .child(div().when(g.rank === RANK.idle, (el) => el.opacity(0.6)).child(this.avatar(t, s, 16, 4, ps, cx)))
+          .child(div().when(g.rank === RANK.idle && !s.active, (el) => el.opacity(0.6)).child(this.avatar(t, s, 16, 4, ps, cx)))
           .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.muted).child(s.name.toUpperCase()))
           .child(div().flex_none().text_color(s.machine ? t.ansi6 : t.dim).child(s.machine ?? String(g.members.length))))
         .children(g.members.map(row));
