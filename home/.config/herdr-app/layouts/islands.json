@@ -60,24 +60,6 @@
             }
           ],
           "gap": 12
-        },
-        {
-          "id": "sidebar-footer",
-          "type": "block",
-          "content": {
-            "mod": "islands-workspace-chrome",
-            "props": {
-              "footer": true
-            }
-          },
-          "size": {
-            "px": 72
-          },
-          "border": {
-            "width": 1,
-            "color": "border"
-          },
-          "radius": 14
         }
       ],
       "size": {
@@ -134,7 +116,7 @@
                 }
               },
               "size": {
-                "px": 140
+                "px": 204
               },
               "window_drag": true
             }
@@ -221,7 +203,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/purple-nebula.png",
+    "image": "backgrounds/purple-nebula-4k.png",
     "fit": "cover"
   },
   "padding": 12,

@@ -1,7 +1,4 @@
-// Rotates the shown layout's background through the pictures in ~/.config/herdr-app/backgrounds.
-// The card shows the interval and opens a popup to change it; Herdr itself loads and draws the
-// image, so this mod holds no pixels. Layout backgrounds don't animate: GIF and WebP show their
-// first frame, so only still formats are picked.
+// Rotates the layout background through backgrounds/. Stills only: layout backgrounds don't animate.
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -17,12 +14,11 @@ const state = () => {
   const saved = shared("wallpapers");
   return { minutes: saved?.minutes ?? DEFAULTS.minutes, shuffle: saved?.shuffle ?? DEFAULTS.shuffle };
 };
-// Whole minutes from 1 to a day, or 0 for off, whatever a hand edit put in shared.json.
+// Clamps hand-edited values; 0 is off.
 const intervalMinutes = (minutes) => (minutes > 0 ? Math.min(MAX_MINUTES, Math.max(1, Math.round(minutes))) : 0);
 const step = (minutes, dir) => Math.max(0, dir > 0 ? (minutes < 10 ? minutes + 1 : minutes + 5) : (minutes <= 10 ? minutes - 1 : minutes - 5));
 const label = (minutes) => (minutes > 0 ? `${minutes}m` : "off");
 
-// The shown picture's file name, when the root background is one from the folder.
 const shownName = (root) => {
   const image = root?.background?.image;
   return typeof image === "string" && image.startsWith(`${FOLDER}/`) ? image.slice(FOLDER.length + 1) : null;
@@ -33,8 +29,7 @@ async function pictures() {
   return names.filter((name) => !name.startsWith(".") && PICTURE.test(name)).sort();
 }
 
-// layout() hands back a private copy of the live tree, so it is edited and sent back as is,
-// keeping whatever other mods changed since this one last looked.
+// layout() is a fresh copy, so other mods' changes survive the write.
 async function rotate() {
   const names = await pictures();
   const root = layout();
@@ -58,7 +53,7 @@ const fill = (color) => {
     ? color + Math.round(opacity * 255).toString(16).padStart(2, "0")
     : color;
 };
-// Hover as on the tab bar's Files/Changes buttons: the theme's hover laid over the card color.
+// Alpha-blends top over base, matching the Files/Changes hover.
 const over = (base, top) => {
   const t = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(top), b = /^#([0-9a-f]{6})$/i.exec(base);
   if (!t || !b) return top;
@@ -71,8 +66,7 @@ const hoverFill = (t) => fill(over(t.surface, t.hover));
 const openMenu = (at) => openOverlay({ mod: "wallpapers", kind: "popup", width: 248, height: 182, props: { menu: true }, ...(at ? { at } : {}) });
 
 export default class Wallpapers extends View {
-  // The card copy runs the timer and does every rotation; the popup copy only edits settings
-  // and sends "next" to the card, so closing the popup never cancels a rotation half-way.
+  // Only the timer copy rotates; the popup edits settings and sends it "next".
   init(_props, cx) {
     this.isMenu = Boolean(props()?.menu);
     // headless: the block only hosts the timer; a button elsewhere sends "menu" for the popup.
@@ -92,8 +86,7 @@ export default class Wallpapers extends View {
     });
   }
 
-  // One timer at a time. When it fires it starts the next one itself; a new interval (seen in
-  // render) or a manual "next" cancels it and starts over. A hidden window skips that change.
+  // One timer that re-arms itself; a new interval or "next" restarts it. Hidden windows skip rotating.
   arm(cx) {
     this.timer?.cancel();
     this.armedMinutes = intervalMinutes(state().minutes);
@@ -112,7 +105,6 @@ export default class Wallpapers extends View {
     return this.headless ? div() : this.card(theme());
   }
 
-  // A pill like the tab bar's Files/Changes one: one icon button, lit only under the pointer.
   card(t) {
     return h_flex().size_full().px(10).items_center().justify_center()
       .rounded(14).bg(fill(t.chrome)).border(1).border_color(t.border)

@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, props } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, props, updates } from "herdr";
 
 // The islands' fill at the opacity in islands-workspace-chrome/settings.json (1 when unset).
 // Over a background picture with see-through terminals, at the terminals' opacity instead.
@@ -61,8 +61,7 @@ const TAB_GAP = 6;
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 
-// A tab Herdr named (unnamed, or after its program) follows its agent's live
-// title, as the agents list does; a name the person gave stays.
+// Herdr-named tabs follow their agent's live title; names the person gave stay.
 function label(tab, lead) {
   const prog = lead?.program?.name;
   const base = tab.named ? tab.name : prog ?? "Terminal";
@@ -190,9 +189,7 @@ export default class Tabs extends View {
         .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
-    // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons: then
-    // the tabs clear them (by at least 10px). Otherwise they line up with the main panel's left edge.
-    // The tab bar starts after the layout's outer padding, the sidebar and the gap after it.
+    // Clear the window buttons by 10px+ when they reach past the sidebar; else align with the main panel.
     const tabsLeft = (root?.padding ?? 0) + (sidebar?.hidden ? 0 : (sidebar?.size?.px ?? 0) + (root?.gap ?? 0));
     const lightsOverlap = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
       ? (root.traffic_lights[0] + 56) / settings().zoom - tabsLeft
@@ -213,15 +210,19 @@ export default class Tabs extends View {
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
         }).child(svg(icon).size(14));
     };
+    const iconButton = (id, icon, tip, action) => h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(6)
+      .text_color(t.muted).hover(s => s.bg(hoverFill(t))).tooltip(tip).on_mouse_down("left", stop).on_click(action).child(svg(icon).size(14));
     // The buttons on the right share one card, like the sidebar's, flush with the main panel's right edge.
     const actions = h_flex().id("tab-actions").flex_none().h_full().px(10).gap(2).items_center().rounded(14).bg(islandFill(t.chrome)).border(1).border_color(edge(t))
         .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
         // props.wallpaper: a wallpaper button after "+", opening the wallpapers mod's settings popup.
-        .when(props()?.wallpaper === true, el => el.child(h_flex().id("tab-wallpaper").size(26).flex_none().items_center().justify_center().rounded(6)
-          .text_color(t.muted).hover(s => s.bg(hoverFill(t))).tooltip("Wallpaper").on_mouse_down("left", stop)
-          .on_click(() => run("wallpapers.menu")).child(svg("mods/wallpapers/image.svg").size(14))))
+        .when(props()?.wallpaper === true, el => el.child(iconButton("tab-wallpaper", "mods/wallpapers/image.svg", "Wallpaper", () => run("wallpapers.menu"))))
         .when(enabled.includes("files"), el => el.child(panelButton("files", "mods/files/file.svg")))
         .when(enabled.includes("changes"), el => el.child(panelButton("changes", "mods/changes/changes.svg")))
+        .child(div().w(1).h(16).mx(3).flex_none().bg(edge(t)))
+        .child(iconButton("tab-settings", "mods/islands-workspace-chrome/settings.svg", "Settings", () => run("app.settings"))
+          .when(Boolean(updates().app.ready), el => el.relative().child(div().absolute().top(4).right(4).size(6).rounded_full().bg(t.accent))))
+        .child(iconButton("tab-machine", "mods/islands-workspace-chrome/monitor.svg", "Add machine", () => run("mod.open", { name: "machine-add" })))
         .when(w?.buttons, el => el.child(div().w(1).h(16).mx(3).flex_none().bg(edge(t)))
           .child(button("minimize", w.platform === "windows" ? svg("mods/islands-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))
           .child(button("maximize", w.platform === "windows" ? svg(`mods/islands-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
