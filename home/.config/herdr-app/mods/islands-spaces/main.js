@@ -421,7 +421,6 @@ export default class Spaces extends View {
 
   row({ w, i, g, tree }, t) {
     const on = w.active;
-    const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
     const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
@@ -437,6 +436,27 @@ export default class Spaces extends View {
       .rounded(8)
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+      .when(true, (el) => this.reorderable(el, w, t))
+      .on_mouse_down("right", () => this.menu(w))
+      // The name sits level with the letter; the pill goes under the name, lined up with it.
+      .child(
+        h_flex()
+          .gap(9)
+          .items_center()
+          .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim)))
+          .when(!tree, el => el.child(this.avatar(w, g, fill, 18, 5, 10.5)))
+          .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(w.name)),
+      )
+      .when(Boolean(tail), el => el.child(h_flex().min_w(0).mt(3).pl(tree ? 44 : 27).child(tail)));
+  }
+
+  // The rail: the space's letter tile, like the wide list.
+  // Rounded and inset so the hover fill stays inside the card.
+  // Drag to reorder within a machine; press and release on the same space selects it.
+  reorderable(el, w, t) {
+    const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
+    const i = spaces().findIndex(s => s.id === w.id);
+    return el
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(t.accent)
@@ -465,22 +485,9 @@ export default class Spaces extends View {
           if (index !== -1) run("space.move", { id: from, index: index + 1 });
         } else if (from === w.id) run("space.select", { id: w.id });
         cx.notify();
-      })
-      .on_mouse_down("right", () => this.menu(w))
-      // The name sits level with the letter; the pill goes under the name, lined up with it.
-      .child(
-        h_flex()
-          .gap(9)
-          .items_center()
-          .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim)))
-          .when(!tree, el => el.child(this.avatar(w, g, fill, 18, 5, 10.5)))
-          .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(w.name)),
-      )
-      .when(Boolean(tail), el => el.child(h_flex().min_w(0).mt(3).pl(tree ? 44 : 27).child(tail)));
+      });
   }
 
-  // The rail: the space's letter tile, like the wide list.
-  // Rounded and inset so the hover fill stays inside the card.
   compact({ w, g }, t) {
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
@@ -497,7 +504,8 @@ export default class Spaces extends View {
       .rounded(big ? 9 : 6)
       .when(w.active, (el) => el.bg(t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
-      .on_click(() => run("space.select", { id: w.id }))
+      .relative()
+      .when(true, (el) => this.reorderable(el, w, t))
       .on_mouse_down("right", () => this.menu(w))
       .child(this.avatar(w, g, fill, big ? 28 : 18, big ? 7 : 5, big ? 14 : 10.5));
   }

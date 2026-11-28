@@ -86,7 +86,9 @@ const kidStatus = (k, listed) => {
 const SORTS = [
   { id: "priority", label: "Priority", icon: "clock" },
   { id: "grouped", label: "Grouped by space", icon: "layers" },
+  { id: "manual", label: "Manual (drag to sort)", icon: "grip" },
 ];
+const sortIcon = (s) => s.icon === "grip" ? "mods/islands-agents/grip.svg" : `mods/workspace-chrome/${s.icon}.svg`;
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
@@ -186,8 +188,58 @@ export default class Agents extends View {
     });
   }
 
+  // Manual sort: drag a row onto another; a line shows where it lands.
+  agentDrag(el, a, t) {
+    const base = this.manualBase ?? [];
+    const from = base.indexOf(this.dragAgent), at = base.indexOf(a.address);
+    const target = this.dragAgent && this.dragOver === a.address && this.dragAgent !== a.address;
+    return el.relative()
+      .when(this.dragAgent === a.address && this.dragOver !== a.address, (el) => el.opacity(0.5))
+      .when(target, (el) => el.child(div().absolute().left(0).right(0).h(2).bg(t.accent).when(from < at, (l) => l.bottom(0)).when(from > at, (l) => l.top(0))))
+      .on_mouse_down("left", (_e, cx) => { this.dragAgent = a.address; this.dragOver = a.address; cx.notify(); })
+      .on_mouse_move((_e, cx) => {
+        if (!this.dragAgent || this.dragOver === a.address) return;
+        this.dragOver = a.address;
+        cx.notify();
+      });
+  }
+
+  // Rail tiles reorder their spaces (within a machine), as the spaces list does.
+  spaceDrag(el, s, t) {
+    const sp = spaces();
+    const from = sp.findIndex((x) => x.id === this.dragSpace), at = sp.findIndex((x) => x.id === s.id);
+    const target = this.dragSpace && this.dragOver === s.id && this.dragSpace !== s.id;
+    return el.relative()
+      .when(this.dragSpace === s.id && this.dragOver !== s.id, (el) => el.opacity(0.5))
+      .when(target, (el) => el.child(div().absolute().left(2).right(2).h(2).rounded(1).bg(t.accent).when(from < at, (l) => l.bottom(-6)).when(from > at, (l) => l.top(-6))))
+      .on_mouse_down("left", (_e, cx) => { this.dragSpace = s.id; this.dragOver = s.id; cx.notify(); })
+      .on_mouse_move((_e, cx) => {
+        const source = sp.find((x) => x.id === this.dragSpace);
+        if (!source || this.dragOver === s.id || (source.machine ?? null) !== (s.machine ?? null)) return;
+        this.dragOver = s.id;
+        cx.notify();
+      });
+  }
+
+  drop(cx) {
+    const { dragAgent, dragSpace, dragOver } = this;
+    this.dragAgent = this.dragSpace = this.dragOver = null;
+    cx.notify();
+    if (dragSpace && dragOver && dragOver !== dragSpace) {
+      const index = spaces().findIndex((x) => x.id === dragOver);
+      if (index !== -1) run("space.move", { id: dragSpace, index: index + 1 });
+    }
+    if (dragAgent && dragOver && dragOver !== dragAgent) {
+      const base = this.manualBase ?? [];
+      const down = base.indexOf(dragAgent) < base.indexOf(dragOver);
+      const order = base.filter((x) => x !== dragAgent);
+      order.splice(order.indexOf(dragOver) + (down ? 1 : 0), 0, dragAgent);
+      setShared("agents.order", order);
+    }
+  }
+
   // One rail tile per space: its icon, outlined in its most urgent agent's state, a dot per agent.
-  tile(t, g, ps, cx) {
+  tile(t, g, ps, cx, manual) {
     const s = g.space;
     const status = STATUS[g.rank];
     const pip = (a) => {
@@ -206,6 +258,7 @@ export default class Agents extends View {
         this.peekSpace = s.id;
         cx.notify();
       })
+      .when(manual, (el) => this.spaceDrag(el, s, t))
       .on_click(() => run("pane.focus", { pane: g.members[0].pane }))
       .child(h_flex()
         .id(`sp-tile-${s.id}`)
@@ -386,7 +439,7 @@ export default class Agents extends View {
           setShared("agents.sort", s.id);
           closeOverlay(props().overlay);
         })
-        .child(svg(`mods/workspace-chrome/${s.icon}.svg`).size(14).flex_none().text_color(t.muted))
+        .child(svg(sortIcon(s)).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().child(s.label))
         .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.foreground)))));
   }
@@ -461,6 +514,14 @@ export default class Agents extends View {
     const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
     const rankOf = (a) => urgency.get(a.address);
     if (byPriority) list = [...list].sort((x, y) => rankOf(y) - rankOf(x) || this.since(y) - this.since(x) || y.seq - x.seq);
+    const manual = sort.id === "manual";
+    if (manual) {
+      // The saved order, new agents last; agents that need the person float above it.
+      const saved = new Map((shared("agents.order") ?? []).map((addr, i) => [addr, i]));
+      list = [...list].sort((x, y) => (saved.get(x.address) ?? Infinity) - (saved.get(y.address) ?? Infinity));
+      this.manualBase = list.map((a) => a.address);
+      list = [...list.filter((a) => rankOf(a) === RANK.blocked), ...list.filter((a) => rankOf(a) !== RANK.blocked)];
+    }
     const pinned = list.filter((a) => a.pinned);
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
@@ -480,7 +541,9 @@ export default class Agents extends View {
           const sorted = [...m].sort((x, y) => rankOf(y) - rankOf(x));
           return { space: byId.get(id), members: sorted, rank: rankOf(sorted[0]) || RANK.idle, pinned: m.some((a) => a.pinned) };
         })
-        .sort((x, y) => y.pinned - x.pinned || y.rank - x.rank);
+        .sort((x, y) => y.pinned - x.pinned || (manual
+          ? (y.rank === RANK.blocked) - (x.rank === RANK.blocked) || spaceList.indexOf(x.space) - spaceList.indexOf(y.space)
+          : y.rank - x.rank));
     } else this.peekSpace = null;
     setAgentOrder((collapsed ? railGroups.flatMap((g) => g.members) : list).map((a) => a.address));
 
@@ -559,7 +622,7 @@ export default class Agents extends View {
         .child(svg(`mods/workspace-chrome/${isPinned ? "pin-off" : "pin"}.svg`).size(13));
       // Under a space header the space goes without saying; an automatic tab number says nothing.
       // Without a space header above (priority, pinned) the row names its space.
-      const full = byPriority || isPinned;
+      const full = byPriority || manual || isPinned;
       const name = full ? a.space_name || label(a) : nameOf(a);
       return h_flex()
         .id(`ag-${a.address}`)
@@ -578,6 +641,7 @@ export default class Agents extends View {
           cx.notify();
         })
         .on_click(() => run("pane.focus", { pane: a.pane }))
+        .when(manual && !isPinned && rankOf(a) !== RANK.blocked, (el) => this.agentDrag(el, a, t))
         .when(Boolean(pic), el => el.child(div().id(`agent-fold-${a.address}`)
           .when(subs.length > 0, el => el.on_click((_e, cx) => {
             cx.stop_propagation();
@@ -599,9 +663,10 @@ export default class Agents extends View {
     const groups = pinned.length ? [{ id: "pinned", label: "Pinned", status: null, members: pinned }] : [];
     for (const a of rest) {
       const r = rankOf(a) || RANK.idle;
-      const id = byPriority ? `sec-${r}` : `sp-${a.space}`;
+      const section = byPriority || (manual && r === RANK.blocked);
+      const id = section ? `sec-${r}` : manual ? "manual" : `sp-${a.space}`;
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
-      else groups.push({ id, label: byPriority ? SECTION[r] : a.space_name || "", status: byPriority ? SECTION_STATUS[r] : null, members: [a] });
+      else groups.push({ id, label: section ? SECTION[r] : manual ? "Agents" : a.space_name || "", status: section ? SECTION_STATUS[r] : null, members: [a] });
     }
 
     // A group's header; it folds the group. Folded, it says how many and the most urgent state.
@@ -625,7 +690,7 @@ export default class Agents extends View {
           cx.notify();
         })
         .child(div().min_w(0).truncate().text_color(t[g.status] ?? t.dim).child(g.label))
-        .when(byPriority || !open, (el) => el.child(div().text_color(t.dim).child(String(g.members.length))))
+        .when(byPriority || manual || !open, (el) => el.child(div().text_color(t.dim).child(String(g.members.length))))
         .child(div().flex_1())
         .when(!open, (el) => el
           .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
@@ -633,7 +698,7 @@ export default class Agents extends View {
     };
     const nameOf = (a) => detail.get(a.address) ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
     const rows = collapsed
-      ? railGroups.map((g) => this.tile(t, g, ps, cx))
+      ? railGroups.map((g) => this.tile(t, g, ps, cx, manual))
       : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
 
     const peeking = collapsed && Boolean(this.peekSpace) && railGroups.length > 0;
@@ -670,7 +735,7 @@ export default class Agents extends View {
                 .text_size(11)
                 .text_color(t.dim)
                 .hover((s) => s.text_color(t.foreground))
-                .on_click(() => openOverlay({ mod: "islands-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
+                .on_click(() => openOverlay({ mod: "islands-agents", kind: "popup", width: 200, height: 172, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)
                 .child(svg(`mods/workspace-chrome/${sort.icon}.svg`).size(14)),
             ),
@@ -679,6 +744,8 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).when(collapsed, (el) => el.items_center()).overflow_y_scrollbar().mode("always").when(collapsed, (el) => el.pt(4).pb(10).gap(10)).children(rows));
+      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).when(collapsed, (el) => el.items_center()).overflow_y_scrollbar().mode("always").when(collapsed, (el) => el.pt(4).pb(10).gap(10))
+        .when(Boolean(this.dragAgent || this.dragSpace), (el) => el.on_window_mouse_up("left", (_e, cx) => this.drop(cx)))
+        .children(rows));
   }
 }
