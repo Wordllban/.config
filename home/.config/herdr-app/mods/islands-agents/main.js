@@ -92,6 +92,8 @@ const SORTS = [
 const selFill = (t) => (/^#[0-9a-f]{6}$/i.test(t.accent) ? t.accent + "2e" : t.selected);
 const SEL_BAR = "#df73ff"; // the status line's neon fuchsia, brighter than the theme accent
 const selBar = (t, inset, left = 0) => div().absolute().left(left).top(inset).bottom(inset).w(4).rounded(2).bg(SEL_BAR);
+// Agents waiting on the person (blocked, or done while unseen) pulse natively until looked at.
+const pulse = (el) => el.loop("opacity", { from: 0.35, to: 1, period: 1200 });
 const sortIcon = (s) => s.icon === "hand" ? "mods/islands-agents/hand.svg" : `mods/workspace-chrome/${s.icon}.svg`;
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
@@ -274,7 +276,8 @@ export default class Agents extends View {
         .when(s.active, (el) => el.bg(selFill(t)).child(selBar(t, 6, -8)))
         .when(!s.active, (el) => el.hover((st) => st.bg(t.hover)))
         .when(status !== "idle", (el) => el.child(div().absolute().inset_0().rounded(9).border(2).border_color(t[status])
-          .when(status === "blocked", (el) => el.bg(t.blocked + "33"))))
+          .when(status === "blocked", (el) => el.bg(t.blocked + "33"))
+          .when(status === "blocked" || status === "done", pulse)))
         .child(div().when(status === "idle" && !s.active, (el) => el.opacity(0.5)).child(this.avatar(t, s, 26, 6, ps, cx)))
         .when(g.members.length > 1, (el) => el.child(h_flex().absolute().top(-4).right(-4).min_w(16).h(16).px(4)
           .rounded(8).bg(t.border).border(2).border_color(t.chrome).items_center().justify_center()
@@ -288,9 +291,9 @@ export default class Agents extends View {
 
   mark(t, st) {
     const box = h_flex().size(14).flex_none().rounded(7).items_center().justify_center();
-    if (st === "blocked") return box.bg(t.blocked).text_size(9).font_bold().text_color(t.background).child("!");
+    if (st === "blocked") return pulse(box.bg(t.blocked).text_size(9).font_bold().text_color(t.background).child("!"));
     if (st === "working") return box.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
-    if (st === "done") return box.bg(t.done).text_color(t.background).child(svg("mods/workspace-chrome/check.svg").size(9));
+    if (st === "done") return pulse(box.bg(t.done).text_color(t.background).child(svg("mods/workspace-chrome/check.svg").size(9)));
     return box.child(div().size(10).rounded(5).border(2).border_color(t.idle ?? t.dim));
   }
 
@@ -496,11 +499,12 @@ export default class Agents extends View {
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
-    if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
-    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
+    if (a.status === "blocked" && compact) return pulse(div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!"));
+    if (a.status === "blocked") return pulse(div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you"));
     // Idle: a ring; done: a dot.
     if (a.status === "idle") return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
-    return div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : t.dim + "00");
+    const dot = div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : t.dim + "00");
+    return a.status === "done" ? pulse(dot) : dot;
   }
 
   render(cx) {
