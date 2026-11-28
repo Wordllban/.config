@@ -5,19 +5,19 @@
   <rect x="5" y="5" width="36" height="9" rx="3" fill="#262930" stroke="#343842" stroke-width="1"/>
   <rect x="8" y="8" width="3" height="3" rx="1" fill="#e6e8ec"/>
   <rect x="13" y="8.5" width="10" height="2" rx="1" fill="#e6e8ec"/>
-  <!-- spaces card -->
-  <rect x="5" y="17" width="36" height="36" rx="4" fill="#262930" stroke="#343842" stroke-width="1"/>
-  <rect x="9" y="21" width="10" height="2" rx="1" fill="#7a8090"/>
-  <rect x="8" y="26" width="30" height="7" rx="3" fill="#3a3f4c"/>
-  <rect x="10" y="28" width="3" height="3" rx="1" fill="#8ab4f8"/>
-  <rect x="15" y="28.5" width="12" height="2" rx="1" fill="#e6e8ec"/>
-  <rect x="10" y="37" width="3" height="3" rx="1" fill="#18b47a"/>
-  <rect x="15" y="37.5" width="14" height="2" rx="1" fill="#a0a6b2"/>
   <!-- agents card -->
-  <rect x="5" y="56" width="36" height="24" rx="4" fill="#262930" stroke="#343842" stroke-width="1"/>
-  <rect x="9" y="60" width="10" height="2" rx="1" fill="#7a8090"/>
-  <rect x="9" y="65" width="26" height="1.5" rx="0.75" fill="#6c7280"/>
-  <rect x="9" y="69" width="22" height="1.5" rx="0.75" fill="#6c7280"/>
+  <rect x="5" y="17" width="36" height="24" rx="4" fill="#262930" stroke="#343842" stroke-width="1"/>
+  <rect x="9" y="21" width="10" height="2" rx="1" fill="#7a8090"/>
+  <rect x="9" y="26" width="26" height="1.5" rx="0.75" fill="#6c7280"/>
+  <rect x="9" y="30" width="22" height="1.5" rx="0.75" fill="#6c7280"/>
+  <!-- spaces card -->
+  <rect x="5" y="44" width="36" height="36" rx="4" fill="#262930" stroke="#343842" stroke-width="1"/>
+  <rect x="9" y="48" width="10" height="2" rx="1" fill="#7a8090"/>
+  <rect x="8" y="53" width="30" height="7" rx="3" fill="#3a3f4c"/>
+  <rect x="10" y="55" width="3" height="3" rx="1" fill="#8ab4f8"/>
+  <rect x="15" y="55.5" width="12" height="2" rx="1" fill="#e6e8ec"/>
+  <rect x="10" y="64" width="3" height="3" rx="1" fill="#18b47a"/>
+  <rect x="15" y="64.5" width="14" height="2" rx="1" fill="#a0a6b2"/>
   <!-- footer card -->
   <rect x="5" y="83" width="36" height="12" rx="3" fill="#262930" stroke="#343842" stroke-width="1"/>
   <rect x="9" y="86" width="12" height="2" rx="1" fill="#a0a6b2"/>

@@ -27,10 +27,10 @@
           "type": "column",
           "children": [
             {
-              "id": "spaces",
+              "id": "agents",
               "type": "block",
               "content": {
-                "mod": "islands-spaces"
+                "mod": "islands-agents"
               },
               "size": {
                 "weight": 1
@@ -43,10 +43,10 @@
               "radius": 14
             },
             {
-              "id": "agents",
+              "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "islands-agents"
+                "mod": "islands-spaces"
               },
               "size": {
                 "weight": 1
