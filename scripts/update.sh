@@ -16,6 +16,8 @@ source "$LIB_DIR/manifest.sh"
 source "$LIB_DIR/files.sh"
 # shellcheck source=lib/extensions.sh
 source "$LIB_DIR/extensions.sh"
+# shellcheck source=lib/orca.sh
+source "$LIB_DIR/orca.sh"
 
 usage() {
   cat <<'EOF'
@@ -25,7 +27,8 @@ Copy the current portable configuration files from the home directory back
 into this repository. The allowlist in scripts/lib/manifest.sh prevents logs,
 caches, histories, databases, sockets, generated state, and plugin data from
 being collected. Also refreshes home/.cursor/extensions.txt from the cursor
-CLI when available.
+CLI when available, and home/.orca/preferences.json and home/.orca/plugins.txt
+from Orca.
 
   --dry-run   Print changes without writing anything.
   -h, --help  Show this help.
@@ -68,6 +71,11 @@ main() {
   ui_blank
   ui_section "Cursor extensions"
   ext_refresh_list
+
+  ui_blank
+  ui_section "Orca"
+  orca_refresh_preferences
+  orca_refresh_plugins
 
   ui_summary
 }

@@ -47,6 +47,10 @@ frontmatter so Matt Pocock (and other) skill updates stay compatible.
 ./scripts/setup.sh --dry-run --skills
 ```
 
+Orca plugins from `home/.orca/plugins.txt` are installed while Orca is running.
+Orca preferences are written only with `--orca`, and only while Orca is quit
+(see [Orca](#orca)).
+
 The other applications must be installed separately.
 Script output is colorized in a terminal. Set `NO_COLOR=1` for plain logs.
 Set `VERBOSE=1` to print low-level shell commands during dry runs.
@@ -67,6 +71,7 @@ they are not meant to be run directly.
   (rotating wallpapers, picker tweaks, Material file icons) and workspace icons
   (`home/.config/herdr-app/`)
 - WezTerm appearance and key bindings
+- Orca preferences, layout choices, shortcuts and plugin list (`home/.orca/`)
 
 Files under `home/` are organized by application. The manifest maps them to
 the appropriate home-directory destinations on macOS and Linux.
@@ -121,6 +126,39 @@ steamcmd +login <steam-username> +quit   # once, interactive
 ./scripts/herdr-wallpapers.sh <steam-username>
 ```
 
+### Orca
+
+Orca has no preferences file: it keeps them in its profile database
+(`profile-state.db`) and has no export, import or sync for them. So this
+repository keeps a readable copy instead of a linked file:
+
+| File | Holds | Direction |
+|------|-------|-----------|
+| `home/.orca/preferences.json` | Preferences (theme, fonts, terminal, agent defaults, notifications) and layout choices (status bar items, card properties, board statuses) | `update.sh` collects, `setup.sh --orca` writes |
+| `home/.orca/keybindings.json` | Custom shortcuts, a normal Orca file | Linked by the manifest |
+| `home/.orca/plugins.txt` | Catalog ids of the installed plugins | `update.sh` collects, `setup.sh` installs |
+
+On a new machine:
+
+```sh
+./scripts/setup.sh          # with Orca running: links shortcuts, installs plugins
+./scripts/setup.sh --orca   # with Orca quit: writes the preferences
+```
+
+Start Orca once before the first run so its profile exists. `--orca` refuses to
+run while Orca is open, because Orca holds the preferences in memory and would
+conflict with the change. It merges the file over the machine's own values in
+one transaction, the way Orca's own offline commands write them, and first
+saves a copy of the database under `~/.dotfiles-backups/`. It also refuses when
+the database is not in the format the script was written for (a later Orca may
+change it); `scripts/lib/orca_preferences.py` then needs updating.
+
+Plugins that run code are not approved for you: setup names them and you
+approve their access with `orca plugin install <id>`.
+
+Orca saves the shortcuts file by replacing it, so the link becomes a plain file
+after a shortcut changes. Run `./scripts/update.sh` to collect it back.
+
 ## Updating the repository
 
 After changing local application settings, preview and collect the allowlisted
@@ -132,6 +170,8 @@ files:
 ```
 
 `scripts/lib/manifest.sh` is the single allowlist used in both directions.
+The Orca preferences and plugin list are read from Orca itself, so they are
+only refreshed on a machine that has Orca (the plugin list needs it running).
 The update script refuses files that match common credential patterns and
 copies through a temporary file before replacing repository content.
 
@@ -162,6 +202,11 @@ Only portable, user-controlled configuration is included. In particular:
   `frame/`, `icons/`, shipped layouts and mods), its state (`shared.json`,
   `view.json`, `window.json`, `layouts/.state/`, `data/`, telemetry), the
   wallpaper images and the Material Icon Theme icons are excluded.
+
+- Orca's machine-specific settings (workspace folder, proxy, devices, accounts,
+  telemetry, plugin approvals, migration markers), its projects, worktrees,
+  sessions, bots and the rest of its profile are excluded. The lists are in
+  `scripts/lib/orca_preferences.py`.
 
 Do not add credentials directly to this repository. Configure secrets locally
 after setup.

@@ -4,9 +4,11 @@
 case "$(uname -s)" in
   Darwin)
     DOTFILES_CURSOR_USER_DIR="$HOME/Library/Application Support/Cursor/User"
+    DOTFILES_ORCA_USER_DIR="$HOME/Library/Application Support/orca"
     ;;
   Linux)
     DOTFILES_CURSOR_USER_DIR="${XDG_CONFIG_HOME:-"$HOME/.config"}/Cursor/User"
+    DOTFILES_ORCA_USER_DIR="${XDG_CONFIG_HOME:-"$HOME/.config"}/orca"
     ;;
   *)
     printf 'Unsupported operating system: %s\n' "$(uname -s)" >&2
@@ -33,7 +35,8 @@ dotfiles_manifest() {
     'home/.cursor/hooks.json' "$HOME/.cursor/hooks.json" \
     'home/.cursor/permissions.json' "$HOME/.cursor/permissions.json" \
     'home/.cursor/settings.json' "$DOTFILES_CURSOR_USER_DIR/settings.json" \
-    'home/.cursor/keybindings.json' "$DOTFILES_CURSOR_USER_DIR/keybindings.json"
+    'home/.cursor/keybindings.json' "$DOTFILES_CURSOR_USER_DIR/keybindings.json" \
+    'home/.orca/keybindings.json' "$HOME/.orca/keybindings.json"
 
   # Herdr desktop app: every file kept under home/.config/herdr-app is part of the
   # allowlist, so new mods only need adding to the repository.

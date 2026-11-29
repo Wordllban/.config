@@ -78,6 +78,28 @@ files_contains_sensitive() {
     "$file"
 }
 
+# Moves a freshly generated file into the repository unless it is already current.
+files_publish_generated() {
+  local generated=$1
+  local relative_destination=$2
+  local destination="$REPO_ROOT/$relative_destination"
+
+  if files_contains_sensitive "$generated"; then
+    ui_fail "Refusing secret-looking content for  $relative_destination"
+    common_mark_error
+  elif [[ -f "$destination" ]] && cmp -s "$generated" "$destination"; then
+    ui_skip "Unchanged  $relative_destination"
+  elif [[ "$dry_run" == true ]]; then
+    ui_ok "Would update  $relative_destination"
+  else
+    mkdir -p "$(dirname -- "$destination")"
+    mv -- "$generated" "$destination"
+    ui_ok "Updated  $relative_destination"
+    return
+  fi
+  rm -f -- "$generated"
+}
+
 files_update() {
   local relative_destination=$1
   local source=$2

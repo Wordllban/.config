@@ -1,0 +1,7 @@
+# Orca plugins managed by scripts/setup.sh (one catalog id per line).
+# Refresh with: ./scripts/update.sh
+adamthewilliam.diff-breakdown
+alexesprit.clock
+stablyai.orca-dusk-ember
+stablyai.orca-http
+stablyai.orca-material-icons

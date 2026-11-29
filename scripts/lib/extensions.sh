@@ -51,10 +51,7 @@ ext_install_from_list() {
 }
 
 ext_refresh_list() {
-  local destination
   local temporary_list
-
-  destination=$(ext_list_path)
 
   if ! command -v cursor >/dev/null 2>&1; then
     ui_warn "Skipping extensions list: cursor CLI not found"
@@ -71,19 +68,5 @@ ext_refresh_list() {
   } >"$temporary_list"
   ui_spin_stop
 
-  if [[ -f "$destination" ]] && cmp -s "$temporary_list" "$destination"; then
-    ui_skip "Unchanged  home/.cursor/extensions.txt"
-    rm -f -- "$temporary_list"
-    return
-  fi
-
-  if [[ "$dry_run" == true ]]; then
-    ui_ok "Would update  home/.cursor/extensions.txt"
-    rm -f -- "$temporary_list"
-    return
-  fi
-
-  mkdir -p "$(dirname -- "$destination")"
-  mv -- "$temporary_list" "$destination"
-  ui_ok "Updated  home/.cursor/extensions.txt"
+  files_publish_generated "$temporary_list" home/.cursor/extensions.txt
 }
